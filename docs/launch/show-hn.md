@@ -2,7 +2,7 @@
 
 > **Title:** Show HN: txn-agent – a deterministic gate between LLM purchasing agents and money
 >
-> **URL:** https://github.com/cyberd4ch/txn-agent
+> **URL:** https://github.com/00xcyd/txn-agent
 
 ---
 
@@ -42,7 +42,7 @@ The part I think is most interesting is the merchant side: a distributor becomes
 agent-purchasable with three REST endpoints and a mandatory idempotency dedupe —
 no marketplace, no rev-share, and the buyers arrive pre-approved and audited.
 
-Repo: https://github.com/cyberd4ch/txn-agent
+Repo: https://github.com/00xcyd/txn-agent
 B2B walkthrough: examples/repair_shop.py · Deploy guide: docs/deploy.md
 
 Happy to answer questions about the gate design, the approval model, or why the

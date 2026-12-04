@@ -27,10 +27,12 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal as D
+from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .agent import Outcome, TransactionalAgent
@@ -254,7 +256,7 @@ def tenants_from_env(env: str = "TXN_TENANTS") -> TenantRegistry | None:
 def create_app(registry: TenantRegistry | None = None,
                approval_timeout_s: float | None = None,
                store: SQLiteStore | None = None) -> FastAPI:
-    app = FastAPI(title="txn-agent", version="0.4.0",
+    app = FastAPI(title="txn-agent", version="0.4.5",
                   description="Safety-first transaction layer for purchasing agents")
     reg = registry or TenantRegistry({"demo-key": _default_tenant(store=store)})
 
@@ -287,6 +289,13 @@ def create_app(registry: TenantRegistry | None = None,
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/v1/ops/config")
+    def ops_config() -> dict[str, Any]:
+        """Console bootstrap. Advertise the demo key only when that tenant exists, so
+        the console can connect on first load without a typed key. Deployments built
+        from TXN_TENANTS advertise nothing."""
+        return {"demo_key": "demo-key" if "demo-key" in reg.keys else None}
 
     @app.get("/v1/audit")
     def audit(tenant: Tenant = Depends(tenant_for)) -> dict[str, Any]:
@@ -373,9 +382,16 @@ def create_app(registry: TenantRegistry | None = None,
         return {"approvals": approvals, "runs": runs,
                 "audit": tenant.agent.audit.events[-50:]}
 
-    @app.get("/ops", response_class=HTMLResponse)
-    def ops_console() -> str:
-        return OPS_HTML
+    # The SvelteKit console is served from web/build when it has been built;
+    # otherwise fall back to the dependency-free single-file console below.
+    default_ops_dir = Path(__file__).resolve().parent.parent / "web" / "build"
+    ops_dir = Path(os.environ.get("TXN_OPS_DIR", default_ops_dir))
+    if (ops_dir / "index.html").is_file():
+        app.mount("/ops", StaticFiles(directory=str(ops_dir), html=True), name="ops")
+    else:
+        @app.get("/ops", response_class=HTMLResponse)
+        def ops_console() -> str:
+            return OPS_HTML
 
     return app
 

@@ -27,7 +27,7 @@ qwen2.5:3b on Ollama, Apple M1 — under-cap purchase completed first try
 
 ## 1. Hacker News — Show HN
 
-Type: **URL post** → `https://github.com/cyberd4ch/txn-agent`
+Type: **URL post** → `https://github.com/00xcyd/txn-agent`
 Title (paste exactly):
 
 ```

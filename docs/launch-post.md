@@ -11,7 +11,7 @@ If you let an LLM click "buy," you have a trust problem, not a prompting problem
 "Please don't spend more than $200" is a suggestion. A spend ceiling enforced in code
 before money moves is a guarantee.
 
-**txn-agent** (MIT, [github.com/cyberd4ch/txn-agent](https://github.com/cyberd4ch/txn-agent))
+**txn-agent** (MIT, [github.com/00xcyd/txn-agent](https://github.com/00xcyd/txn-agent))
 is a safety-first transaction layer for purchasing agents, built for B2B parts
 procurement — repair shops, property management, fleets — and equally usable for
 flights or grocery restocking.
@@ -104,5 +104,5 @@ If you run a parts distribution business: three endpoints is the whole integrati
 and the buyers arrive pre-approved and audited. If you build agents: the gate is a
 library, not a philosophy — steal the invariants even if you don't take the code.
 
-Repo: <https://github.com/cyberd4ch/txn-agent> ·
+Repo: <https://github.com/00xcyd/txn-agent> ·
 Deploy guide: `docs/deploy.md` · Merchant contract: `docs/connector-contract.md`

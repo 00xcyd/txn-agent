@@ -56,8 +56,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Install
         run: pip install -e ".[service]"
+      - name: Build ops console
+        working-directory: web
+        run: |
+          npm ci
+          npm run check
+          npm run build:ops
       - name: Start service
         run: |
           uvicorn txn_agent.service:app --port 8080 > /tmp/uvicorn.log 2>&1 &

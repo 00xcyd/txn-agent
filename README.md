@@ -1,7 +1,7 @@
 # txn-agent
 
-[![CI](https://github.com/cyberd4ch/txn-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/cyberd4ch/txn-agent/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cyberd4ch/txn-agent/badges/coverage.json)](https://github.com/cyberd4ch/txn-agent/actions/workflows/ci.yml)
+[![CI](https://github.com/00xcyd/txn-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/00xcyd/txn-agent/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/00xcyd/txn-agent/badges/coverage.json)](https://github.com/00xcyd/txn-agent/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -11,6 +11,9 @@ can never bypass, and an audit trail of every decision.
 
 Built for **B2B parts & procurement** (repair shops, property management, fleets) and
 equally usable for flights or grocery restocking.
+
+[**Try the ops console demo →**](https://00xcyd.github.io/txn-agent/) — seeded approvals,
+gate reasoning, runs, and audit trail. No backend needed.
 
 ```python
 from decimal import Decimal as D
@@ -65,7 +68,8 @@ and a policy you own:
   (`search_offers`, `build_cart`, `purchase_offer`, `checkout_cart`) with `ToolRouter`
   as the executor: the model proposes, the gate disposes, every tool call is audited.
   Any **OpenAI-compatible endpoint works too — local models included** (Ollama, vLLM,
-  LM Studio) via the stdlib adapter in `txn_agent/llm_openai.py`.
+  LM Studio, Groq, NVIDIA NIM, OpenRouter) via the stdlib adapter in
+  `txn_agent/llm_openai.py`.
 - **Real merchant connectors** — `HttpConnector` speaks a small documented REST
   contract ([docs/connector-contract.md](docs/connector-contract.md)) so any parts
   distributor/aggregator can adopt it; tested against live HTTP. A runnable
@@ -82,9 +86,10 @@ and a policy you own:
   (`python -m evals.run_evals --update-baseline`); a pass-rate drop fails CI.
 - **REST service** — `txn_agent.service` ships a FastAPI app with per-tenant API keys,
   budget ceilings, background purchase runs, an HTTP approval flow (over-cap
-  purchases park on `POST /v1/approvals/{id}`; timeout = denied), an **ops console**
-  at `/ops` for approving and watching purchases, and optional SQLite-backed durable
-  state (`txn_agent.storage.SQLiteStore`) that survives restarts.
+  purchases park on `POST /v1/approvals/{id}`; timeout = denied), a **SvelteKit ops
+  console** at `/ops` (approvals, gate reasoning, runs, audit trail; also publishable
+  as a static demo), and optional SQLite-backed durable state
+  (`txn_agent.storage.SQLiteStore`) that survives restarts.
 - **Stdlib-only core** — no runtime dependencies in the core; LLM/service extras are
   optional (`pip install ".[llm]"` / `".[service]"`).
 
@@ -118,7 +123,13 @@ ollama serve
 python -m txn_agent --llm "restock 2 door gaskets, keep it under $150" \
     --llm-endpoint http://127.0.0.1:11434/v1 --model qwen2.5:7b-instruct
 
+# ...or a free hosted endpoint: Groq, NVIDIA NIM, OpenRouter, any gateway
+python -m txn_agent --llm "restock 2 door gaskets, keep it under $150" \
+    --llm-endpoint https://api.groq.com/openai/v1 \
+    --llm-api-key "$GROQ_API_KEY" --model llama-3.3-70b-versatile
+
 # REST service with per-tenant keys, HTTP approvals, and an ops console
+(cd web && npm ci && npm run build:ops)   # optional; /ops falls back without it
 uvicorn txn_agent.service:app --port 8080
 curl -X POST localhost:8080/v1/search -H "X-API-Key: demo-key" \
      -H 'Content-Type: application/json' -d '{"vertical":"parts","query":"wheel kit","max_total":50}'
@@ -154,6 +165,18 @@ Merchants: become agent-purchasable in an afternoon — run the reference distri
 adapter (`MERCHANT_API_KEY=dist-key uvicorn examples.distributor_service:app --port 9000`)
 and see [`docs/distributor-pitch.md`](docs/distributor-pitch.md) for the one-page ask.
 
+## Ops console
+
+![txn-agent ops console](docs/ops-console.png)
+
+The SvelteKit 5 + TypeScript console is served by the FastAPI app at `/ops`: approvals
+with the gate's reasons and countdown, run status, spend, and a filterable audit trail.
+[**Open the static demo →**](https://00xcyd.github.io/txn-agent/) (seeded data, no
+backend), or build the live one with `cd web && npm ci && npm run build:ops`.
+See [web/README.md](web/README.md) for live mode, keyboard shortcuts, and build flags.
+[15-second walkthrough](docs/ops-console.mp4) ·
+[GIF](docs/ops-console.gif).
+
 ## Docs
 
 - [docs/architecture.md](docs/architecture.md) — module map
@@ -163,6 +186,7 @@ and see [`docs/distributor-pitch.md`](docs/distributor-pitch.md) for the one-pag
 - [docs/connector-contract.md](docs/connector-contract.md) — the 3-endpoint merchant API
 - [docs/distributor-pitch.md](docs/distributor-pitch.md) — why distributors adopt the contract
 - [docs/deploy.md](docs/deploy.md) — production deploy: multi-worker, `TXN_TENANTS`, TLS, Stripe
+- [web/README.md](web/README.md) — ops console: live/demo modes, API contract, keyboard, build flags
 
 ## Architecture
 
@@ -184,6 +208,7 @@ See [docs/architecture.md](docs/architecture.md) for the module map and
 - `approval.py` — approval channels: webhook (HMAC-signed, fail-closed), auto (demo only)
 - `llm.py` — Claude tool-use loop: model proposes, `ToolRouter` executes, gate disposes
 - `service.py` — FastAPI app: per-tenant keys, async purchase runs, HTTP approvals
+- `web/` — SvelteKit 5 + TypeScript ops console served at `/ops`; seeded demo build
 - `connectors/` — `Connector` protocol; `mock.py` (in-memory merchants) + `http.py`
   (real APIs via [docs/connector-contract.md](docs/connector-contract.md))
 - `tools.py` — Claude tool schemas + router (the model can request, never force, a buy)
@@ -200,7 +225,8 @@ See [docs/architecture.md](docs/architecture.md) for the module map and
 - First live distributor on `HttpConnector` (the contract doc is the integration path).
 - Real payment tokenization (PSP delegated payments) and a signed approval UI.
 - Grocery baskets with perishable constraints; multi-merchant order splitting.
-- Durable backing store for tenant state behind `TenantRegistry`; OpenAPI-first ops UI.
+- Durable backing store for tenant state behind `TenantRegistry`; role-based approval
+  scopes and operator accounts for the console.
 
 ## License
 
