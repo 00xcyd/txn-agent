@@ -5,6 +5,8 @@ the policy gate's reasoning, runs, and the append-only audit trail in one screen
 
 ![txn-agent ops console](../docs/ops-console.png)
 
+Live demo: <https://00xcyd.github.io/txn-agent/> — seeded data, no backend.
+
 It ships in two modes:
 
 - **Live** — talks to the service at the same origin with a tenant `X-API-Key`, reads

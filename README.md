@@ -1,7 +1,7 @@
 # txn-agent
 
-[![CI](https://github.com/cyberd4ch/txn-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/cyberd4ch/txn-agent/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cyberd4ch/txn-agent/badges/coverage.json)](https://github.com/cyberd4ch/txn-agent/actions/workflows/ci.yml)
+[![CI](https://github.com/00xcyd/txn-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/00xcyd/txn-agent/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/00xcyd/txn-agent/badges/coverage.json)](https://github.com/00xcyd/txn-agent/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -11,6 +11,9 @@ can never bypass, and an audit trail of every decision.
 
 Built for **B2B parts & procurement** (repair shops, property management, fleets) and
 equally usable for flights or grocery restocking.
+
+[**Try the ops console demo →**](https://00xcyd.github.io/txn-agent/) — seeded approvals,
+gate reasoning, runs, and audit trail. No backend needed.
 
 ```python
 from decimal import Decimal as D
@@ -161,6 +164,18 @@ file): [`examples/repair_shop.py`](examples/repair_shop.py) —
 Merchants: become agent-purchasable in an afternoon — run the reference distributor
 adapter (`MERCHANT_API_KEY=dist-key uvicorn examples.distributor_service:app --port 9000`)
 and see [`docs/distributor-pitch.md`](docs/distributor-pitch.md) for the one-page ask.
+
+## Ops console
+
+![txn-agent ops console](docs/ops-console.png)
+
+The SvelteKit 5 + TypeScript console is served by the FastAPI app at `/ops`: approvals
+with the gate's reasons and countdown, run status, spend, and a filterable audit trail.
+[**Open the static demo →**](https://00xcyd.github.io/txn-agent/) (seeded data, no
+backend), or build the live one with `cd web && npm ci && npm run build:ops`.
+See [web/README.md](web/README.md) for live mode, keyboard shortcuts, and build flags.
+[15-second walkthrough](docs/ops-console.mp4) ·
+[GIF](docs/ops-console.gif).
 
 ## Docs
 

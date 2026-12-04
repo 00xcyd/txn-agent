@@ -16,7 +16,8 @@
     "build:ops": "OPS_BASE=/ops vite build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "build:demo": "OPS_OUT=build-demo vite build"
+    "build:demo": "OPS_OUT=build-demo vite build",
+    "build:pages": "OPS_BASE=/txn-agent OPS_OUT=build-pages vite build"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
