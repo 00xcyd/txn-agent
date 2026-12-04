@@ -139,7 +139,7 @@ via PyPI trusted publishing (OIDC) — no API token is stored in the repo.
 One-time setup:
 
 1. pypi.org → Account settings → **Publishing** → "Add a new pending publisher":
-   PyPI project name `txn-agent`, Owner `cyberd4ch`, Repository `txn-agent`, Workflow
+   PyPI project name `txn-agent`, Owner `00xcyd`, Repository `txn-agent`, Workflow
    `publish.yml`, Environment `pypi`. (The name was unclaimed as of 2026-10-05.)
 2. Bump `version` in `pyproject.toml`, commit, tag `vX.Y.Z`, and `git push origin vX.Y.Z`.
 3. The first run fails at the upload step if the pending publisher wasn't configured

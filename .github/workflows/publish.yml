@@ -6,7 +6,7 @@ name: Publish to PyPI
 # ONE-TIME SETUP (before the first tag push, or to fix a failed run):
 #   pypi.org -> Account settings -> Publishing -> "Add a new pending publisher":
 #     PyPI project name: txn-agent
-#     Owner: cyberd4ch   Repository: txn-agent
+#     Owner: 00xcyd   Repository: txn-agent
 #     Workflow: publish.yml   Environment: pypi
 # If the upload step fails because the pending publisher isn't configured yet,
 # fix it on PyPI and "Re-run jobs" — the tag itself doesn't need to change.

@@ -135,7 +135,7 @@ else
 # $TAG — $SUMMARY
 
 Full changelog:
-[CHANGELOG.md](https://github.com/cyberd4ch/txn-agent/blob/main/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/00xcyd/txn-agent/blob/main/CHANGELOG.md).
 
 ## Highlights
 

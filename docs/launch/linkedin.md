@@ -33,7 +33,7 @@ runnable reference adapter are in the repo.
 MIT-licensed, stdlib-only core, 67 tests and 86% coverage enforced in CI.
 Deploy guide included: multi-worker, TLS, backups.
 
-GitHub: https://github.com/cyberd4ch/txn-agent
+GitHub: https://github.com/00xcyd/txn-agent
 
 If you run a parts distribution business or a service fleet, I'd genuinely like
 15 minutes of your skepticism — what would stop you from letting an agent order

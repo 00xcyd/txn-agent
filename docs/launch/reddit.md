@@ -37,7 +37,7 @@ Approval needed ... total 160.73 above auto-buy cap
 -> declined
 ```
 
-Repo: https://github.com/cyberd4ch/txn-agent — 67 tests, 86% coverage, mypy strict.
+Repo: https://github.com/00xcyd/txn-agent — 67 tests, 86% coverage, mypy strict.
 Merchants are mocked (contract doc + reference adapter for real ones). Roast the
 gate design, that's what I want the feedback on.
 
@@ -56,7 +56,7 @@ because they live in the executor and the gate, not in the system prompt:
 - revalidate-before-checkout, idempotent content-derived checkout keys
 - fail-closed approvals, append-only audit
 
-txn-agent (MIT, stdlib-only core): https://github.com/cyberd4ch/txn-agent
+txn-agent (MIT, stdlib-only core): https://github.com/00xcyd/txn-agent
 
 And the local-model shim already ships: `--llm-endpoint http://127.0.0.1:11434/v1
 --model qwen2.5:7b-instruct` drives the same loop through Ollama, vLLM, or LM Studio
@@ -78,4 +78,4 @@ the same for flights and groceries. Stripe test-mode charges, audit log, ops
 console for approvals, deploy guide included.
 
 Demo transcripts and the honest "what's mock" list in the README:
-https://github.com/cyberd4ch/txn-agent
+https://github.com/00xcyd/txn-agent
