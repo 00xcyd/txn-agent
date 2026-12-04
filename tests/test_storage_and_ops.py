@@ -174,3 +174,28 @@ def test_ops_state_shows_pending_approval_and_resolves(client):
     aid = approvals[0]["approval_id"]
     assert client.post(f"/v1/approvals/{aid}", json={"approved": True},
                        headers=HEADERS).status_code == 200
+
+
+def test_ops_console_serves_built_spa_from_env(tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text(
+        "<!doctype html><title>txn-agent ops console</title><div id=\"spa-marker\"></div>")
+    assets = tmp_path / "_app"
+    assets.mkdir()
+    (assets / "probe.js").write_text("console.log('ops')")
+    monkeypatch.setenv("TXN_OPS_DIR", str(tmp_path))
+
+    app = create_app(TenantRegistry({"test-key": make_tenant()}))
+    client = TestClient(app)
+
+    page = client.get("/ops")
+    assert page.status_code == 200
+    assert "spa-marker" in page.text
+    assert client.get("/ops/_app/probe.js").text == "console.log('ops')"
+
+
+def test_ops_config_advertises_demo_key_only_for_demo_registry():
+    demo = TestClient(create_app())
+    assert demo.get("/v1/ops/config").json() == {"demo_key": "demo-key"}
+
+    custom = TestClient(create_app(TenantRegistry({"test-key": make_tenant()})))
+    assert custom.get("/v1/ops/config").json() == {"demo_key": None}
