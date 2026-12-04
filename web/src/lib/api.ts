@@ -1,3 +1,4 @@
+import { asset } from '$app/paths';
 import type { OpsApi, OpsState } from './types';
 
 export class ApiError extends Error {
@@ -59,7 +60,7 @@ export class HttpApi implements OpsApi {
 /** True when this origin is serving the txn-agent FastAPI app. */
 export async function probeLive(): Promise<boolean> {
 	try {
-		const res = await fetch('/healthz', {
+		const res = await fetch(asset('healthz'), {
 			headers: { Accept: 'application/json' },
 			cache: 'no-store'
 		});
