@@ -10,3 +10,5 @@ examples/*_audit.jsonl
 .coverage
 dist/
 social-preview.png
+
+.DS_Store
