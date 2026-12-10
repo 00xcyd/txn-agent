@@ -108,7 +108,8 @@ proxy in development). No CORS middleware is added to the service.
 
 ```
 src/
-  routes/+page.svelte           approvals, stats, runs, audit layout
+  routes/+page.svelte           app shell: sidebar rail, header, stats, approvals, runs, audit
+  app.css                       design tokens (palette, surfaces, status colours, type)
   lib/api.ts                    HttpApi client + live-service probe
   lib/demo.ts                   seeded OpsApi implementation
   lib/types.ts                  approval / audit / state shapes

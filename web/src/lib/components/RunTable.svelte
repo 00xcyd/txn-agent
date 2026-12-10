@@ -81,7 +81,7 @@
 						<td class="merchant">{row.merchant ?? '—'}</td>
 						<td class="right mono">{row.total ? money(row.total) : '—'}</td>
 						<td class="muted time">{row.ts ? timeAgo(row.ts, now) : '—'}</td>
-						<td class="chev"><Icon name="arrow" size={14} /></td>
+						<td class="chev"><Icon name="arrow" size={13} /></td>
 					</tr>
 				{/each}
 			</tbody>
@@ -97,25 +97,24 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		min-width: 680px;
+		min-width: 640px;
 	}
 
 	th {
-		padding: 11px 18px 9px;
+		padding: 11px 16px 8px;
 		border-bottom: 1px solid var(--line-soft);
 		color: var(--faint);
-		font-size: 9.5px;
-		font-weight: 650;
-		letter-spacing: 0.09em;
+		font-size: 10px;
+		font-weight: 550;
+		letter-spacing: 0.01em;
 		text-align: left;
-		text-transform: uppercase;
 		white-space: nowrap;
 	}
 
 	td {
-		padding: 11px 18px;
-		border-bottom: 1px solid rgba(23, 30, 38, 0.7);
-		font-size: 12px;
+		padding: 10px 16px;
+		border-bottom: 1px solid var(--line-soft);
+		font-size: 11.5px;
 		white-space: nowrap;
 	}
 
@@ -125,12 +124,12 @@
 	}
 
 	tbody tr:hover {
-		background: rgba(255, 255, 255, 0.022);
+		background: rgba(216, 201, 155, 0.035);
 	}
 
 	tbody tr.selected {
-		background: rgba(61, 220, 151, 0.05);
-		box-shadow: inset 2px 0 0 var(--green);
+		background: rgba(216, 201, 155, 0.07);
+		box-shadow: inset 2px 0 0 var(--sand);
 	}
 
 	tbody tr:last-child td {
@@ -139,11 +138,11 @@
 
 	.id {
 		color: var(--text);
-		font-size: 11px;
+		font-size: 10.5px;
 	}
 
 	.merchant {
-		max-width: 260px;
+		max-width: 240px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
@@ -153,16 +152,17 @@
 	}
 
 	.time {
-		font-size: 11px;
+		font-size: 10.5px;
 	}
 
 	.chev {
-		width: 32px;
+		width: 28px;
+		padding-left: 0;
 		color: var(--faint);
 		text-align: right;
 	}
 
 	tbody tr:hover .chev {
-		color: var(--green);
+		color: var(--sand);
 	}
 </style>

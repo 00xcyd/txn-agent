@@ -51,6 +51,8 @@
 	let search = $state('');
 	let now = $state(Date.now());
 	let lastUpdated = $state<number | null>(null);
+	let navActive = $state('overview');
+	let navLockUntil = 0;
 
 	type Toast = { id: number; text: string; tone: 'green' | 'red' };
 	let toasts = $state<Toast[]>([]);
@@ -81,9 +83,15 @@
 	let timeoutSeconds = $derived(data?.approval_timeout_s ?? 300);
 
 	let connLabel = $derived.by(() => {
-		if (mode === 'checking') return 'checking service';
-		if (mode === 'demo') return 'demo data';
-		return data ? 'live · connected' : 'live · key needed';
+		if (mode === 'checking') return 'Checking service';
+		if (mode === 'demo') return 'Demo data';
+		return data ? 'Live · connected' : 'Live · key needed';
+	});
+
+	let connDetail = $derived.by(() => {
+		if (mode === 'checking') return 'Probing /healthz';
+		if (mode === 'demo') return 'Seeded, resets on reload';
+		return data ? 'Tenant key in this browser' : 'Add a tenant key to load state';
 	});
 
 	function toast(text: string, tone: 'green' | 'red') {
@@ -118,6 +126,7 @@
 		} finally {
 			loading = false;
 			refreshing = false;
+			setTimeout(updateNav, 60);
 		}
 	}
 
@@ -289,9 +298,16 @@
 			now = Date.now();
 		}, 1000);
 		window.addEventListener('keydown', onKeydown);
+
+		window.addEventListener('scroll', updateNav, { passive: true });
+		// data lands asynchronously; re-check once the queue has rendered
+		const settle = setTimeout(updateNav, 700);
+
 		return () => {
 			clearInterval(clock);
 			window.removeEventListener('keydown', onKeydown);
+			window.removeEventListener('scroll', updateNav);
+			clearTimeout(settle);
 		};
 	});
 
@@ -320,229 +336,335 @@
 		if (Number.isNaN(start)) return null;
 		return start + timeoutSeconds * 1000;
 	}
+
+	function updateNav() {
+		if (Date.now() < navLockUntil) return;
+		if (window.scrollY < 120) {
+			navActive = 'overview';
+			return;
+		}
+		let current = 'overview';
+		for (const id of ['approvals', 'runs', 'audit']) {
+			const node = document.getElementById(id);
+			if (node && node.getBoundingClientRect().top <= 160) current = id;
+		}
+		navActive = current;
+	}
+
+	function jump(id: string) {
+		navActive = id;
+		navLockUntil = Date.now() + 700;
+		if (id === 'overview') {
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+			return;
+		}
+		document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
 </script>
 
 <svelte:head>
 	<title>txn-agent ops console</title>
 </svelte:head>
 
-<div class="shell">
-	<header class="topbar">
-		<div class="brand">
-			<span class="logo mono" aria-hidden="true">tx</span>
-			<div class="brand-text">
-				<div class="wordmark">
-					txn-agent
-					<span class="pill muted">ops console</span>
-				</div>
-				<div class="tagline">Human approvals and the policy gate for autonomous purchasing.</div>
+<div class="app">
+	<aside class="rail">
+		<div class="rail-head">
+			<span class="mark mono" aria-hidden="true">tx</span>
+			<div class="brand-copy">
+				<div class="wordmark">txn-agent</div>
+				<div class="role">Ops console</div>
 			</div>
 		</div>
 
-		<div class="tools">
-			<div class="conn {mode}">
-				<span class="dot"></span>
-				<span class="conn-label">{connLabel}</span>
-			</div>
-			<button class="tool" onclick={() => (panelOpen = true)} title="Connection settings (C)">
-				<Icon name="key" size={14} />
-				<span>API key</span>
+		<nav aria-label="Console sections">
+			<button
+				class="nav-item"
+				class:active={navActive === 'overview'}
+				onclick={() => jump('overview')}
+				aria-label="Overview"
+				title="Overview"
+			>
+				<Icon name="grid" size={15} />
+				<span>Overview</span>
 			</button>
 			<button
-				class="tool icon"
-				onclick={() => void load({ silent: true })}
-				disabled={refreshing || !data}
-				title="Refresh (R)"
-				aria-label="Refresh"
+				class="nav-item"
+				class:active={navActive === 'approvals'}
+				onclick={() => jump('approvals')}
+				aria-label="Approvals"
+				title="Approvals"
 			>
-				<span class="spin {refreshing ? 'active' : ''}"><Icon name="refresh" size={14} /></span>
+				<Icon name="inbox" size={15} />
+				<span>Approvals</span>
+				<span class="n mono">{approvals.length}</span>
 			</button>
-		</div>
-	</header>
-
-	{#if mode === 'demo'}
-		<div class="demo-banner" transition:fly={{ y: -4, duration: 180 }}>
-			<span class="pill amber"><span class="dot"></span> demo mode</span>
-			<span>Seeded runs and approvals — decisions stay in this tab and reset on reload.</span>
-			<button onclick={() => (panelOpen = true)}>
-				Connect a live tenant <Icon name="arrow" size={13} />
+			<button
+				class="nav-item"
+				class:active={navActive === 'runs'}
+				onclick={() => jump('runs')}
+				aria-label="Runs"
+				title="Runs"
+			>
+				<Icon name="activity" size={15} />
+				<span>Runs</span>
+				<span class="n mono">{runCount}</span>
 			</button>
-		</div>
-	{/if}
+			<button
+				class="nav-item"
+				class:active={navActive === 'audit'}
+				onclick={() => jump('audit')}
+				aria-label="Audit trail"
+				title="Audit trail"
+			>
+				<Icon name="scroll" size={15} />
+				<span>Audit trail</span>
+				<span class="n mono">{audit.length}</span>
+			</button>
+			<button
+				class="nav-item"
+				onclick={() => (panelOpen = true)}
+				aria-label="Connection settings"
+				title="Connection settings"
+			>
+				<Icon name="key" size={15} />
+				<span>Connection</span>
+			</button>
+		</nav>
 
-	{#if error}
-		<div class="error-banner">
-			<Icon name="alert" size={15} />
-			<span>{error}</span>
-			{#if mode === 'live'}
-				<button onclick={() => (panelOpen = true)}>Connect</button>
-			{/if}
-			<button class="retry" onclick={() => void load()} disabled={refreshing}>Retry</button>
-		</div>
-	{/if}
-
-	<section class="stats" aria-label="Overview">
-		<Stat
-			label="Pending approvals"
-			value={approvals.length}
-			tone={approvals.length ? 'amber' : 'green'}
-			hint={`${money(pendingTotal)} in queue`}
-		/>
-		<Stat
-			label="Cleared spend"
-			value={money(spend)}
-			tone="green"
-			hint={`${purchased.length} order${purchased.length === 1 ? '' : 's'} this session`}
-		/>
-		<Stat
-			label="Auto-buy rate"
-			value={`${autoRate}%`}
-			tone="blue"
-			hint={`${gates.length} gate decision${gates.length === 1 ? '' : 's'}`}
-		/>
-		<Stat
-			label="Failures"
-			value={failures}
-			tone={failures ? 'red' : 'muted'}
-			hint={`across ${runCount} tracked run${runCount === 1 ? '' : 's'}`}
-		/>
-	</section>
-
-	<div class="grid">
-		<section class="panel approvals-panel">
-			<div class="section-head">
-				<div>
-					<h2>Approvals</h2>
-					<p>Approve only what you would sign for. The gate fails closed.</p>
-				</div>
-				<div class="head-meta">
-					<span class="pill muted mono"><Icon name="clock" size={11} /> {Math.round(
-							timeoutSeconds / 60
-						)}:00</span>
-					<span class="count mono">{approvals.length}</span>
-				</div>
-			</div>
-
-			<div class="approval-list">
-				{#if loading}
-					{#each [1, 2] as n (n)}
-						<div class="skeleton-card">
-							<div class="skeleton" style="width: 38%; height: 14px"></div>
-							<div class="skeleton" style="width: 58%; height: 36px; margin-top: 12px"></div>
-							<div class="skeleton" style="width: 100%; height: 10px; margin-top: 14px"></div>
-							<div class="skeleton" style="width: 100%; height: 10px; margin-top: 6px"></div>
-						</div>
-					{/each}
-				{:else if mode === 'live' && !data}
-					<div class="empty">
-						<Icon name="shield" size={22} />
-						<strong>No live state loaded</strong>
-						<p>Connect with a tenant key to read pending approvals from the service.</p>
-						<button class="cta" onclick={() => (panelOpen = true)}>
-							<Icon name="key" size={13} /> Connect
-						</button>
-					</div>
-				{:else if approvals.length === 0}
-					<div class="empty">
-						<span class="empty-check"><Icon name="check" size={20} /></span>
-						<strong>Queue clear</strong>
-						<p>Nothing is waiting on a human. The agent can still auto-buy inside policy.</p>
-					</div>
-				{:else}
-					{#each approvals as approval (approval.approval_id)}
-						<ApprovalCard
-							{approval}
-							{now}
-							deadline={deadlineFor(approval)}
-							timeoutMs={timeoutSeconds * 1000}
-							selected={approval.approval_id === selectedApprovalId}
-							busy={busyIds.includes(approval.approval_id)}
-							ondecide={decide}
-						/>
-					{/each}
-				{/if}
-			</div>
-
-			<div class="approval-foot">
+		<div class="rail-foot">
+			<button class="conn-card {mode}" onclick={() => (panelOpen = true)}>
+				<span class="dot"></span>
+				<span class="conn-copy">
+					<span class="conn-title">{connLabel}</span>
+					<span class="conn-detail">{connDetail}</span>
+				</span>
+			</button>
+			<div class="keys">
 				<span><kbd>J</kbd><kbd>K</kbd> move</span>
 				<span><kbd>A</kbd> approve</span>
 				<span><kbd>D</kbd> deny</span>
-				<span><kbd>R</kbd> refresh</span>
 			</div>
-		</section>
+		</div>
+	</aside>
 
-		<section class="panel runs-panel">
-			<div class="section-head">
-				<div>
-					<h2>Runs</h2>
-					<p>Every intent the agent has touched. Click one to scope the audit trail.</p>
-				</div>
-				<span class="count mono">{runCount}</span>
+	<main>
+		<header class="page-head">
+			<div>
+				<h1>Overview</h1>
+				<p>Human approvals and the policy gate for autonomous purchasing.</p>
 			</div>
-			{#if loading}
-				<div class="runs-skeleton">
-					{#each [1, 2, 3] as n (n)}
-						<div class="skeleton" style="height: 34px"></div>
-					{/each}
-				</div>
-			{:else}
-				<RunTable
-					{runs}
-					{audit}
-					pending={approvals.map((approval) => approval.payload.cart_id)}
-					{now}
-					selectedId={selectedRunId}
-					onselect={(id) => {
-						selectedRunId = selectedRunId === id ? null : id;
-						search = '';
-						filter = 'all';
-					}}
-				/>
-			{/if}
-		</section>
+			<div class="page-actions">
+				<button class="btn" onclick={() => (panelOpen = true)}>
+					<Icon name="key" size={14} /> API key
+				</button>
+				<button
+					class="btn icon"
+					onclick={() => void load({ silent: true })}
+					disabled={refreshing || !data}
+					title="Refresh (R)"
+					aria-label="Refresh"
+				>
+					<span class="spin" class:active={refreshing}><Icon name="refresh" size={14} /></span>
+				</button>
+			</div>
+		</header>
 
-		<section class="panel audit-panel">
-			{#if loading}
-				<div class="section-head">
-					<div>
-						<h2>Audit trail</h2>
-						<p>Every search, gate decision, approval and order.</p>
-					</div>
-				</div>
-				<div class="audit-skeleton">
-					{#each [1, 2, 3, 4, 5, 6] as n (n)}
-						<div class="skeleton" style="height: 26px"></div>
-					{/each}
-				</div>
-			{:else}
-				<AuditFeed
-					events={audit}
-					{now}
-					bind:filter
-					bind:search
-					selectedId={selectedRunId}
-					onclear={() => (selectedRunId = null)}
-				/>
-			{/if}
-		</section>
-	</div>
-
-	<footer class="foot">
-		<div class="foot-left">
-			<span class="mono">txn-agent v0.4.5</span>
-			<span class="sep">·</span>
-			<span>MIT</span>
-			<span class="sep">·</span>
-			<span>decisions are appended to the audit log</span>
+		<div class="meta-row">
+			<span class="meta">
+				<span class="dot {mode === 'live' ? 'ok' : mode === 'demo' ? 'warn' : 'idle'}"></span>
+				<strong>{connLabel}</strong>
+			</span>
+			<span class="meta"><Icon name="shield" size={13} /> Gate: deterministic</span>
+			<span class="meta"><Icon name="clock" size={13} /> Approval window {Math.round(timeoutSeconds / 60)} min</span>
 			{#if lastUpdated}
-				<span class="sep">·</span>
-				<span>updated {new Date(lastUpdated).toLocaleTimeString('en-US', { hour12: false })}</span>
+				<span class="meta mono">
+					<Icon name="refresh" size={12} /> {new Date(lastUpdated).toLocaleTimeString('en-US', {
+						hour12: false
+					})}
+				</span>
 			{/if}
 		</div>
-		<a href="https://github.com/00xcyd/txn-agent" target="_blank" rel="noreferrer">
-			<Icon name="code" size={13} /> 00xcyd/txn-agent
-		</a>
-	</footer>
+
+		{#if mode === 'demo'}
+			<div class="demo-banner" transition:fly={{ y: -4, duration: 180 }}>
+				<span class="pill amber"><span class="dot"></span> demo mode</span>
+				<span>Seeded runs and approvals — decisions stay in this tab and reset on reload.</span>
+				<button onclick={() => (panelOpen = true)}>
+					Connect a live tenant <Icon name="arrow" size={13} />
+				</button>
+			</div>
+		{/if}
+
+		{#if error}
+			<div class="error-banner">
+				<Icon name="alert" size={15} />
+				<span>{error}</span>
+				{#if mode === 'live'}
+					<button onclick={() => (panelOpen = true)}>Connect</button>
+				{/if}
+				<button class="retry" onclick={() => void load()} disabled={refreshing}>Retry</button>
+			</div>
+		{/if}
+
+		<section class="stats" aria-label="Overview">
+			<Stat
+				label="Pending approvals"
+				value={approvals.length}
+				tone={approvals.length ? 'amber' : 'green'}
+				hint={`${money(pendingTotal)} in queue`}
+			/>
+			<Stat
+				label="Cleared spend"
+				value={money(spend)}
+				tone="green"
+				hint={`${purchased.length} order${purchased.length === 1 ? '' : 's'} this session`}
+			/>
+			<Stat
+				label="Auto-buy rate"
+				value={`${autoRate}%`}
+				tone="blue"
+				hint={`${gates.length} gate decision${gates.length === 1 ? '' : 's'}`}
+			/>
+			<Stat
+				label="Failures"
+				value={failures}
+				tone={failures ? 'red' : 'muted'}
+				hint={`across ${runCount} tracked run${runCount === 1 ? '' : 's'}`}
+			/>
+		</section>
+
+		<div class="stack">
+			<section class="panel approvals-panel" id="approvals">
+				<div class="section-head">
+					<div>
+						<h2>Approvals</h2>
+						<p>Approve only what you would sign for. The gate fails closed.</p>
+					</div>
+					<div class="head-meta">
+						<span class="pill muted mono"><Icon name="clock" size={11} /> {Math.round(
+								timeoutSeconds / 60
+							)}:00</span>
+						<span class="count mono">{approvals.length}</span>
+					</div>
+				</div>
+
+				<div class="approval-list">
+					{#if loading}
+						{#each [1, 2] as n (n)}
+							<div class="skeleton-card">
+								<div class="skeleton" style="width: 38%; height: 14px"></div>
+								<div class="skeleton" style="width: 58%; height: 34px; margin-top: 12px"></div>
+								<div class="skeleton" style="width: 100%; height: 8px; margin-top: 14px"></div>
+								<div class="skeleton" style="width: 100%; height: 8px; margin-top: 6px"></div>
+							</div>
+						{/each}
+					{:else if mode === 'live' && !data}
+						<div class="empty">
+							<Icon name="shield" size={22} />
+							<strong>No live state loaded</strong>
+							<p>Connect with a tenant key to read pending approvals from the service.</p>
+							<button class="btn primary" onclick={() => (panelOpen = true)}>
+								<Icon name="key" size={13} /> Connect
+							</button>
+						</div>
+					{:else if approvals.length === 0}
+						<div class="empty">
+							<span class="empty-check"><Icon name="check" size={20} /></span>
+							<strong>Queue clear</strong>
+							<p>Nothing is waiting on a human. The agent can still auto-buy inside policy.</p>
+						</div>
+					{:else}
+						{#each approvals as approval (approval.approval_id)}
+							<ApprovalCard
+								{approval}
+								{now}
+								deadline={deadlineFor(approval)}
+								timeoutMs={timeoutSeconds * 1000}
+								selected={approval.approval_id === selectedApprovalId}
+								busy={busyIds.includes(approval.approval_id)}
+								ondecide={decide}
+							/>
+						{/each}
+					{/if}
+				</div>
+
+				<div class="approval-foot">
+					<span><kbd>J</kbd><kbd>K</kbd> move</span>
+					<span><kbd>A</kbd> approve</span>
+					<span><kbd>D</kbd> deny</span>
+					<span><kbd>R</kbd> refresh</span>
+				</div>
+			</section>
+
+			<section class="panel runs-panel" id="runs">
+				<div class="section-head">
+					<div>
+						<h2>Runs</h2>
+						<p>Every intent the agent has touched. Click one to scope the audit trail.</p>
+					</div>
+					<span class="count mono">{runCount}</span>
+				</div>
+				{#if loading}
+					<div class="runs-skeleton">
+						{#each [1, 2, 3] as n (n)}
+							<div class="skeleton" style="height: 32px"></div>
+						{/each}
+					</div>
+				{:else}
+					<RunTable
+						{runs}
+						{audit}
+						pending={approvals.map((approval) => approval.payload.cart_id)}
+						{now}
+						selectedId={selectedRunId}
+						onselect={(id) => {
+							selectedRunId = selectedRunId === id ? null : id;
+							search = '';
+							filter = 'all';
+						}}
+					/>
+				{/if}
+			</section>
+
+			<section class="panel audit-panel" id="audit">
+				{#if loading}
+					<div class="section-head">
+						<div>
+							<h2>Audit trail</h2>
+							<p>Every search, gate decision, approval and order.</p>
+						</div>
+					</div>
+					<div class="audit-skeleton">
+						{#each [1, 2, 3, 4, 5, 6] as n (n)}
+							<div class="skeleton" style="height: 24px"></div>
+						{/each}
+					</div>
+				{:else}
+					<AuditFeed
+						events={audit}
+						{now}
+						bind:filter
+						bind:search
+						selectedId={selectedRunId}
+						onclear={() => (selectedRunId = null)}
+					/>
+				{/if}
+			</section>
+		</div>
+
+		<footer class="foot">
+			<div class="foot-left">
+				<span class="mono">txn-agent v0.4.5</span>
+				<span class="sep">·</span>
+				<span>MIT</span>
+				<span class="sep">·</span>
+				<span>decisions are appended to the audit log</span>
+			</div>
+			<a href="https://github.com/00xcyd/txn-agent" target="_blank" rel="noreferrer">
+				<Icon name="code" size={13} /> 00xcyd/txn-agent
+			</a>
+		</footer>
+	</main>
 </div>
 
 <ConnectionPanel
@@ -570,149 +692,264 @@
 </div>
 
 <style>
-	.shell {
-		width: min(1400px, 100%);
-		margin: 0 auto;
-		padding: 18px 22px 30px;
+	.app {
+		display: grid;
+		grid-template-columns: 228px minmax(0, 1fr);
+		min-height: 100vh;
 	}
 
-	.topbar {
+	/* ------------------------------------------------------------ rail */
+
+	.rail {
+		position: sticky;
+		top: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		height: 100vh;
+		padding: 18px 12px 14px;
+		border-right: 1px solid var(--line);
+		background: var(--ink-900);
+	}
+
+	.rail-head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 18px;
-		padding: 4px 2px 16px;
+		gap: 9px;
+		padding: 0 6px;
 	}
 
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-width: 0;
-	}
-
-	.logo {
+	.mark {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 38px;
-		height: 38px;
-		flex: 0 0 38px;
-		border: 1px solid rgba(61, 220, 151, 0.35);
-		border-radius: 11px;
-		background:
-			radial-gradient(20px 20px at 30% 20%, rgba(61, 220, 151, 0.24), transparent 70%),
-			#0b1210;
-		color: var(--green);
-		font-size: 14px;
-		font-weight: 600;
-		letter-spacing: -0.04em;
-		box-shadow: 0 0 26px -10px rgba(61, 220, 151, 0.5);
+		width: 32px;
+		height: 32px;
+		flex: 0 0 32px;
+		border-radius: 9px;
+		background: var(--sand);
+		color: #22291a;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: -0.06em;
+	}
+
+	.brand-copy {
+		min-width: 0;
 	}
 
 	.wordmark {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		font-size: 14.5px;
-		font-weight: 650;
+		font-size: 13px;
+		font-weight: 600;
 		letter-spacing: -0.015em;
 	}
 
-	.wordmark .pill {
-		font-weight: 500;
-	}
-
-	.tagline {
-		margin-top: 1px;
-		color: var(--muted);
-		font-size: 11.5px;
-	}
-
-	.tools {
-		display: flex;
-		align-items: center;
-		gap: 7px;
-		flex: 0 0 auto;
-	}
-
-	.conn {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		height: 30px;
-		padding: 0 10px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: #0b0f14;
-		color: var(--muted);
+	.role {
+		color: var(--faint);
 		font-size: 10.5px;
-		font-weight: 550;
 		letter-spacing: 0.01em;
 	}
 
-	.conn .dot {
+	nav {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+	}
+
+	.nav-item {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		height: 33px;
+		padding: 0 9px;
+		border: 1px solid transparent;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--muted);
+		font-size: 12px;
+		font-weight: 500;
+		text-align: left;
+		transition:
+			background 130ms ease,
+			color 130ms ease;
+	}
+
+	.nav-item:hover {
+		background: rgba(216, 201, 155, 0.05);
+		color: var(--text);
+	}
+
+	.nav-item.active {
+		border-color: var(--line);
+		background: var(--ink-700);
+		color: var(--text);
+	}
+
+	.nav-item .n {
+		margin-left: auto;
+		color: var(--faint);
+		font-size: 10px;
+	}
+
+	.nav-item.active .n {
+		color: var(--muted);
+	}
+
+	.rail-foot {
+		display: flex;
+		flex-direction: column;
+		gap: 11px;
+		margin-top: auto;
+	}
+
+	.conn-card {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 9px 10px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--ink-800);
+		text-align: left;
+		transition: border-color 130ms ease;
+	}
+
+	.conn-card:hover {
+		border-color: var(--line-strong);
+	}
+
+	.conn-card .dot {
+		margin-top: 5px;
 		background: var(--faint);
 	}
 
-	.conn.demo {
-		color: var(--amber);
-		border-color: rgba(245, 181, 68, 0.22);
-		background: var(--amber-dim);
+	.conn-card.demo .dot {
+		background: var(--golden-apricot);
 	}
 
-	.conn.demo .dot {
-		background: var(--amber);
-		box-shadow: 0 0 8px rgba(245, 181, 68, 0.7);
-	}
-
-	.conn.live {
-		color: var(--green);
-		border-color: rgba(61, 220, 151, 0.22);
-		background: var(--green-dim);
-	}
-
-	.conn.live .dot {
+	.conn-card.live .dot {
 		background: var(--green);
-		box-shadow: 0 0 8px rgba(61, 220, 151, 0.7);
 	}
 
-	.conn.checking .dot {
-		animation: blink 1s ease infinite;
+	.conn-card.checking .dot {
+		background: var(--faint);
+		animation: blink 1.4s ease infinite;
 	}
 
 	@keyframes blink {
 		50% {
-			opacity: 0.25;
+			opacity: 0.3;
 		}
 	}
 
-	.tool {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		height: 30px;
-		padding: 0 10px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: #0d1218;
-		color: var(--muted);
+	.conn-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		min-width: 0;
+	}
+
+	.conn-title {
+		color: var(--text);
 		font-size: 11px;
 		font-weight: 550;
-		transition:
-			color 120ms ease,
-			border-color 120ms ease;
 	}
 
-	.tool:hover:not(:disabled) {
-		color: var(--text);
-		border-color: #2a3542;
+	.conn-detail {
+		color: var(--faint);
+		font-size: 9.5px;
+		line-height: 1.4;
 	}
 
-	.tool.icon {
-		width: 30px;
-		padding: 0;
+	.keys {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3px 9px;
+		padding: 0 3px;
+		color: var(--faint);
+		font-size: 9px;
+	}
+
+	.keys kbd {
+		font-size: 8.5px;
+	}
+
+	/* ------------------------------------------------------------ page */
+
+	main {
+		width: 100%;
+		max-width: 1160px;
+		margin: 0 auto;
+		padding: 24px 28px 40px;
+	}
+
+	.page-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 20px;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: 24px;
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
+	}
+
+	.page-head p {
+		margin: 4px 0 0;
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+
+	.page-actions {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		flex: 0 0 auto;
+	}
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
 		justify-content: center;
+		gap: 6px;
+		height: 33px;
+		padding: 0 11px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-sm);
+		background: var(--ink-800);
+		color: var(--muted);
+		font-size: 11.5px;
+		font-weight: 550;
+		transition:
+			color 130ms ease,
+			border-color 130ms ease,
+			background 130ms ease;
+	}
+
+	.btn:hover:not(:disabled) {
+		border-color: var(--line-strong);
+		color: var(--text);
+	}
+
+	.btn.primary {
+		border-color: transparent;
+		background: var(--act);
+		color: var(--act-text);
+		font-weight: 600;
+	}
+
+	.btn.primary:hover:not(:disabled) {
+		background: var(--act-hover);
+		color: var(--act-text);
+	}
+
+	.btn.icon {
+		width: 33px;
+		padding: 0;
 	}
 
 	.spin {
@@ -729,129 +966,147 @@
 		}
 	}
 
-	.demo-banner {
+	.meta-row {
 		display: flex;
-		align-items: center;
-		gap: 10px;
-		margin-bottom: 12px;
-		padding: 8px 12px;
-		border: 1px solid rgba(245, 181, 68, 0.16);
-		border-radius: 9px;
-		background: rgba(245, 181, 68, 0.045);
-		color: var(--muted);
-		font-size: 11px;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 16px;
 	}
 
-	.demo-banner button {
+	.meta {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
-		margin-left: auto;
-		border: 0;
-		background: transparent;
-		color: var(--amber);
-		font-size: 11px;
-		font-weight: 600;
-		white-space: nowrap;
+		gap: 6px;
+		height: 29px;
+		padding: 0 10px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-sm);
+		background: rgba(29, 48, 56, 0.55);
+		color: var(--muted);
+		font-size: 10.5px;
 	}
 
-	.demo-banner button:hover {
-		color: #ffd27a;
+	.meta strong {
+		color: var(--text);
+		font-weight: 550;
 	}
 
+	.meta .dot.ok {
+		background: var(--green);
+	}
+
+	.meta .dot.warn {
+		background: var(--golden-apricot);
+	}
+
+	.meta .dot.idle {
+		background: var(--faint);
+	}
+
+	/* ------------------------------------------------------------ banners */
+
+	.demo-banner,
 	.error-banner {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		margin-bottom: 12px;
+		gap: 10px;
+		margin-top: 14px;
 		padding: 9px 12px;
-		border: 1px solid rgba(255, 107, 107, 0.22);
-		border-radius: 9px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		font-size: 11.5px;
+		color: var(--muted);
+	}
+
+	.demo-banner {
+		border-color: var(--amber-line);
+		background: var(--amber-dim);
+	}
+
+	.demo-banner button,
+	.error-banner button {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-left: auto;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font-size: 11px;
+		font-weight: 550;
+		white-space: nowrap;
+	}
+
+	.demo-banner button:hover,
+	.error-banner button:hover {
+		color: var(--amber);
+	}
+
+	.error-banner {
+		border-color: var(--red-line);
 		background: var(--red-dim);
 		color: var(--red);
-		font-size: 11.5px;
 	}
 
-	.error-banner span {
-		flex: 1;
-		min-width: 0;
+	.retry {
+		margin-left: 8px !important;
 	}
 
-	.error-banner button {
-		padding: 3px 9px;
-		border: 1px solid rgba(255, 107, 107, 0.3);
-		border-radius: 6px;
-		background: transparent;
-		color: var(--red);
-		font-size: 10.5px;
-		font-weight: 600;
-	}
-
-	.error-banner button.retry {
-		color: var(--text);
-		border-color: var(--line);
-	}
+	/* ------------------------------------------------------------ stats */
 
 	.stats {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 10px;
-		margin-bottom: 14px;
+		margin-top: 18px;
 	}
 
-	.grid {
-		display: grid;
-		grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-		grid-template-rows: auto auto;
-		gap: 14px;
-		align-items: start;
-	}
+	/* ------------------------------------------------------------ grid */
 
-	.approvals-panel {
-		grid-column: 1;
-		grid-row: 1;
-	}
-
-	.runs-panel {
-		grid-column: 1 / -1;
-		grid-row: 2;
-	}
-
-	.audit-panel {
-		position: sticky;
-		top: 14px;
-		grid-column: 2;
-		grid-row: 1;
-		overflow: hidden;
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin-top: 12px;
 	}
 
 	.head-meta {
 		display: flex;
 		align-items: center;
-		gap: 7px;
+		gap: 6px;
 		flex: 0 0 auto;
-	}
-
-	.head-meta .pill {
-		font-weight: 500;
 	}
 
 	.approval-list {
 		display: flex;
 		flex-direction: column;
 		gap: 9px;
+		padding: 10px;
+	}
+
+	.skeleton-card {
+		padding: 14px;
+		border: 1px solid var(--line-soft);
+		border-radius: var(--r-md);
+		background: var(--ink-800);
+	}
+
+	.runs-skeleton,
+	.audit-skeleton {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
 		padding: 12px;
 	}
 
 	.approval-foot {
 		display: flex;
-		align-items: center;
 		flex-wrap: wrap;
 		gap: 12px;
-		padding: 9px 14px;
+		padding: 9px 14px 10px;
 		border-top: 1px solid var(--line-soft);
 		color: var(--faint);
-		font-size: 10px;
+		font-size: 9.5px;
 	}
 
 	.approval-foot span {
@@ -860,64 +1115,38 @@
 		gap: 3px;
 	}
 
-	.skeleton-card {
-		padding: 14px 16px;
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		background: #0d1218;
-	}
-
 	.empty-check {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 42px;
-		height: 42px;
+		width: 38px;
+		height: 38px;
 		margin-bottom: 2px;
-		border: 1px solid rgba(61, 220, 151, 0.25);
-		border-radius: 50%;
+		border: 1px solid var(--green-line);
+		border-radius: 999px;
 		background: var(--green-dim);
 		color: var(--green);
 	}
 
-	.empty .cta {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		margin-top: 4px;
-		height: 30px;
-		padding: 0 12px;
-		border: 1px solid var(--green);
-		border-radius: 7px;
-		background: var(--green);
-		color: #04130c;
-		font-size: 11.5px;
-		font-weight: 650;
-	}
-
-	.runs-skeleton,
-	.audit-skeleton {
-		display: flex;
-		flex-direction: column;
-		gap: 7px;
-		padding: 12px 14px;
-	}
+	/* ------------------------------------------------------------ footer */
 
 	.foot {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 14px;
+		gap: 16px;
+		flex-wrap: wrap;
 		margin-top: 18px;
-		padding: 0 2px;
+		padding-top: 14px;
+		border-top: 1px solid var(--line-soft);
 		color: var(--faint);
-		font-size: 10.5px;
+		font-size: 10px;
 	}
 
 	.foot-left {
 		display: flex;
-		align-items: center;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 6px;
 	}
 
@@ -929,12 +1158,15 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
-		color: var(--faint);
+		color: var(--muted);
+		transition: color 130ms ease;
 	}
 
 	.foot a:hover {
 		color: var(--text);
 	}
+
+	/* ------------------------------------------------------------ toasts */
 
 	.toasts {
 		position: fixed;
@@ -943,9 +1175,8 @@
 		z-index: 60;
 		display: flex;
 		flex-direction: column;
-		gap: 7px;
-		width: min(360px, calc(100vw - 36px));
-		pointer-events: none;
+		gap: 8px;
+		max-width: min(380px, calc(100vw - 36px));
 	}
 
 	.toast {
@@ -953,80 +1184,142 @@
 		align-items: flex-start;
 		gap: 8px;
 		padding: 10px 12px;
-		border: 1px solid var(--line);
-		border-radius: 9px;
-		background: #10161d;
-		box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.9);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--ink-700);
+		box-shadow: var(--shadow-3);
 		color: var(--text);
 		font-size: 11.5px;
 		line-height: 1.45;
 	}
 
 	.toast.green {
-		border-color: rgba(61, 220, 151, 0.25);
+		border-color: var(--green-line);
+	}
+
+	.toast.red {
+		border-color: var(--red-line);
+	}
+
+	.toast-icon {
+		display: inline-flex;
+		margin-top: 1px;
 	}
 
 	.toast.green .toast-icon {
 		color: var(--green);
 	}
 
-	.toast.red {
-		border-color: rgba(255, 107, 107, 0.25);
-	}
-
 	.toast.red .toast-icon {
 		color: var(--red);
 	}
+
+	/* ------------------------------------------------------------ responsive */
 
 	@media (max-width: 1080px) {
 		.stats {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+	}
 
-		.grid {
+	@media (max-width: 860px) {
+		.app {
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: none;
 		}
 
-		.approvals-panel,
-		.runs-panel,
-		.audit-panel {
-			grid-column: 1;
-			grid-row: auto;
+		.rail {
+			position: sticky;
+			z-index: 30;
+			flex-direction: row;
+			align-items: center;
+			gap: 12px;
+			height: auto;
+			padding: 9px 12px;
+			overflow-x: auto;
+			border-right: 0;
+			border-bottom: 1px solid var(--line);
+			background: var(--ink-900);
 		}
 
-		.audit-panel {
-			position: static;
+		.rail-head {
+			flex: 0 0 auto;
+			padding: 0;
+		}
+
+		.role {
+			display: none;
+		}
+
+		nav {
+			flex-direction: row;
+			gap: 2px;
+		}
+
+		.nav-item {
+			height: 30px;
+			white-space: nowrap;
+		}
+
+		.nav-item .n,
+		.keys {
+			display: none;
+		}
+
+		.rail-foot {
+			margin-top: 0;
+			margin-left: auto;
+			flex-direction: row;
+			align-items: center;
+		}
+
+		.conn-card {
+			white-space: nowrap;
+		}
+
+		.conn-detail {
+			display: none;
+		}
+
+		main {
+			padding: 18px 16px 32px;
 		}
 	}
 
-	@media (max-width: 720px) {
-		.shell {
-			padding: 12px 12px 24px;
+	@media (max-width: 560px) {
+		.rail {
+			gap: 8px;
+			padding: 8px 10px;
 		}
 
-		.tagline {
+		.wordmark {
 			display: none;
 		}
 
-		.tools .tool span:not(.spin) {
-			display: none;
-		}
-
-		.tools .tool {
-			width: 30px;
-			padding: 0;
-			justify-content: center;
-		}
-
-		.conn-label {
-			display: none;
-		}
-
-		.conn {
-			width: 30px;
+		.nav-item {
+			width: 34px;
 			justify-content: center;
 			padding: 0;
+		}
+
+		.nav-item span {
+			display: none;
+		}
+
+		.conn-card {
+			padding: 7px 9px;
+		}
+
+		.stats {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.page-head {
+			flex-direction: column;
+			gap: 12px;
+		}
+
+		h1 {
+			font-size: 21px;
 		}
 
 		.demo-banner {
@@ -1035,11 +1328,6 @@
 
 		.demo-banner button {
 			margin-left: 0;
-		}
-
-		.foot {
-			flex-direction: column;
-			align-items: flex-start;
 		}
 	}
 </style>

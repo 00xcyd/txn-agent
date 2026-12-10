@@ -158,8 +158,8 @@
 		align-items: flex-start;
 		justify-content: flex-end;
 		padding: 14px;
-		background: rgba(3, 5, 7, 0.66);
-		backdrop-filter: blur(4px);
+		background: rgba(9, 16, 19, 0.7);
+		backdrop-filter: blur(5px);
 		animation: fade 140ms ease;
 	}
 
@@ -173,10 +173,10 @@
 		width: min(440px, 100%);
 		margin-top: 54px;
 		padding: 18px;
-		border: 1px solid var(--line);
-		border-radius: 16px;
-		background: #0d1218;
-		box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-xl);
+		background: var(--ink-800);
+		box-shadow: var(--shadow-3);
 		animation: rise 160ms ease;
 	}
 
@@ -197,7 +197,8 @@
 	h2 {
 		margin: 0;
 		font-size: 15px;
-		letter-spacing: -0.01em;
+		font-weight: 600;
+		letter-spacing: -0.02em;
 	}
 
 	header p {
@@ -211,13 +212,14 @@
 		display: inline-flex;
 		padding: 4px;
 		border: 1px solid var(--line);
-		border-radius: 7px;
-		background: #10151b;
+		border-radius: var(--r-xs);
+		background: var(--ink-700);
 		color: var(--muted);
 	}
 
 	.icon-btn:hover {
 		color: var(--text);
+		border-color: var(--line-strong);
 	}
 
 	.modes {
@@ -232,14 +234,14 @@
 		gap: 10px;
 		padding: 10px 11px;
 		border: 1px solid var(--line-soft);
-		border-radius: 10px;
-		background: #0a0f14;
+		border-radius: var(--r-md);
+		background: var(--ink-900);
 		text-align: left;
 	}
 
 	.mode.active {
-		border-color: rgba(61, 220, 151, 0.3);
-		background: rgba(61, 220, 151, 0.045);
+		border-color: rgba(216, 201, 155, 0.3);
+		background: rgba(216, 201, 155, 0.055);
 	}
 
 	.mode-icon {
@@ -250,13 +252,13 @@
 		height: 28px;
 		flex: 0 0 28px;
 		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: #0d131a;
+		border-radius: var(--r-sm);
+		background: var(--ink-700);
 		color: var(--muted);
 	}
 
 	.mode.active .mode-icon {
-		color: var(--green);
+		color: var(--sand);
 	}
 
 	.mode > span:nth-child(2) {
@@ -286,10 +288,8 @@
 		display: block;
 		margin-bottom: 6px;
 		color: var(--faint);
-		font-size: 9.5px;
-		font-weight: 650;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: 10.5px;
+		font-weight: 550;
 	}
 
 	.key-row {
@@ -306,13 +306,14 @@
 		height: 34px;
 		padding: 0 9px;
 		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: #090d11;
+		border-radius: var(--r-sm);
+		background: var(--ink-900);
 		color: var(--faint);
+		transition: border-color 130ms ease;
 	}
 
 	.key-input:focus-within {
-		border-color: rgba(61, 220, 151, 0.4);
+		border-color: rgba(216, 201, 155, 0.4);
 	}
 
 	.key-input input {
@@ -331,8 +332,7 @@
 		background: transparent;
 		color: var(--faint);
 		font-size: 9.5px;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.02em;
 	}
 
 	.reveal:hover {
@@ -342,16 +342,16 @@
 	.connect {
 		height: 34px;
 		padding: 0 14px;
-		border: 1px solid var(--green);
-		border-radius: 8px;
-		background: var(--green);
-		color: #04130c;
+		border: 1px solid transparent;
+		border-radius: var(--r-sm);
+		background: var(--act);
+		color: var(--act-text);
 		font-size: 11.5px;
-		font-weight: 650;
+		font-weight: 600;
 	}
 
 	.connect:hover:not(:disabled) {
-		background: #52e6a6;
+		background: var(--act-hover);
 	}
 
 	.hint {
@@ -365,7 +365,7 @@
 	.foot code {
 		padding: 0 3px;
 		border-radius: 3px;
-		background: rgba(255, 255, 255, 0.05);
+		background: rgba(216, 201, 155, 0.08);
 		color: var(--muted);
 		font-family: var(--mono);
 		font-size: 9.5px;
@@ -377,8 +377,8 @@
 		gap: 5px;
 		margin: 10px 0 0;
 		padding: 7px 9px;
-		border: 1px solid rgba(255, 107, 107, 0.2);
-		border-radius: 7px;
+		border: 1px solid var(--red-line);
+		border-radius: var(--r-xs);
 		background: var(--red-dim);
 		color: var(--red);
 		font-size: 10.5px;
@@ -399,16 +399,16 @@
 	.demo-key {
 		flex: none;
 		padding: 4px 9px;
-		border: 1px solid rgba(61, 220, 151, 0.3);
-		border-radius: 6px;
-		background: rgba(61, 220, 151, 0.08);
-		color: var(--green);
+		border: 1px solid rgba(216, 201, 155, 0.25);
+		border-radius: var(--r-xs);
+		background: rgba(216, 201, 155, 0.09);
+		color: var(--sand);
 		font: inherit;
 		cursor: pointer;
 	}
 
 	.demo-key:hover {
-		background: rgba(61, 220, 151, 0.15);
+		background: rgba(216, 201, 155, 0.16);
 	}
 
 	.demo-key:disabled {

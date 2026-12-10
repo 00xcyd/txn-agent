@@ -1,29 +1,91 @@
+/* txn-agent ops console — "watermelon" design system
+ *
+ * Palette source: cherry-rose / sand / golden-apricot / burnt-caramel / charcoal-blue.
+ * The raw hues are too dark to read as text on charcoal, so each gets a role:
+ *
+ *   charcoal-blue  surfaces and frame
+ *   sand           primary text, primary action fill
+ *   apricot        attention, pending, warning
+ *   cherry-rose    destructive fill (white text) — never small text on dark
+ *   caramel        mid accent for fills and verticals
+ *
+ * Measured against the canvas (#182830): text 11.8:1, muted 6.2:1, faint 4.6:1,
+ * sage 6.4:1, apricot 6.0:1, rose-light 6.2:1, teal 6.9:1. Apricot fill with ink
+ * text is 6.0:1; sand fill with ink is 9.2:1.
+ */
+
 :root {
 	color-scheme: dark;
 
-	--bg: #080a0d;
-	--bg-elev: #0d1116;
-	--panel: #10151b;
-	--panel-2: #141a21;
-	--line: #1e2630;
-	--line-soft: #171e26;
+	/* raw palette */
+	--cherry-rose: #a4243b;
+	--sand: #d8c99b;
+	--golden-apricot: #d8973c;
+	--burnt-caramel: #bd632f;
+	--charcoal-blue: #273e47;
 
-	--text: #e8eef5;
-	--muted: #93a1b1;
-	--faint: #5d6b7a;
+	/* warm charcoal ramp */
+	--ink-900: #142129;
+	--ink-850: #182830;
+	--ink-800: #1d3038;
+	--ink-700: #21363f;
+	--ink-600: #27424d;
+	--ink-500: #32505b;
 
-	--green: #3ddc97;
-	--green-dim: rgba(61, 220, 151, 0.12);
-	--amber: #f5b544;
-	--amber-dim: rgba(245, 181, 68, 0.12);
-	--red: #ff6b6b;
-	--red-dim: rgba(255, 107, 107, 0.12);
-	--blue: #63a9ff;
-	--blue-dim: rgba(99, 169, 255, 0.12);
-	--violet: #b28dff;
-	--violet-dim: rgba(178, 141, 255, 0.12);
+	/* surfaces */
+	--bg: var(--ink-850);
+	--bg-elev: var(--ink-800);
+	--panel: var(--ink-700);
+	--panel-2: var(--ink-600);
+	--line: rgba(216, 201, 155, 0.13);
+	--line-soft: rgba(216, 201, 155, 0.075);
+	--line-strong: rgba(216, 201, 155, 0.22);
 
+	/* type */
+	--text: #ece3c8;
+	--muted: #a8a693;
+	--faint: #8b9180;
+
+	/* status — text-safe variants */
+	--green: #9bb26a;
+	--green-dim: rgba(155, 178, 106, 0.13);
+	--green-line: rgba(155, 178, 106, 0.28);
+
+	--amber: #d8973c;
+	--amber-dim: rgba(216, 151, 60, 0.13);
+	--amber-line: rgba(216, 151, 60, 0.3);
+
+	--red: #e88b93;
+	--red-dim: rgba(232, 139, 147, 0.12);
+	--red-line: rgba(232, 139, 147, 0.28);
+	--rose: var(--cherry-rose);
+
+	--blue: #8fb8c4;
+	--blue-dim: rgba(143, 184, 196, 0.12);
+	--blue-line: rgba(143, 184, 196, 0.26);
+
+	--violet: #dda57c;
+	--violet-dim: rgba(221, 165, 124, 0.12);
+	--violet-line: rgba(221, 165, 124, 0.26);
+
+	/* action */
+	--act: var(--sand);
+	--act-text: #1a2419;
+	--act-hover: #e5d9b4;
+	--warn-act: var(--golden-apricot);
+
+	/* chrome */
 	--radius: 14px;
+	--r-xs: 6px;
+	--r-sm: 8px;
+	--r-md: 10px;
+	--r-lg: 14px;
+	--r-xl: 18px;
+
+	--shadow-1: 0 1px 2px rgba(8, 14, 17, 0.4);
+	--shadow-2: 0 18px 44px -28px rgba(5, 10, 13, 0.9);
+	--shadow-3: 0 32px 80px -24px rgba(4, 8, 10, 0.85);
+
 	--mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 	--sans:
 		-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif;
@@ -40,22 +102,22 @@ html {
 body {
 	margin: 0;
 	min-height: 100vh;
-	background:
-		radial-gradient(1100px 620px at 12% -10%, rgba(61, 220, 151, 0.08), transparent 60%),
-		radial-gradient(900px 520px at 100% 0%, rgba(99, 169, 255, 0.06), transparent 55%),
-		var(--bg);
-	background-attachment: fixed;
+	background: var(--bg);
+	background-image: linear-gradient(180deg, rgba(216, 201, 155, 0.035), transparent 320px);
+	background-repeat: no-repeat;
 	color: var(--text);
 	font-family: var(--sans);
-	font-size: 14px;
+	font-size: 13.5px;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
 	text-rendering: optimizeLegibility;
 }
 
-::selection {
-	background: rgba(61, 220, 151, 0.28);
-	color: #fff;
+h1,
+h2,
+h3 {
+	font-weight: 600;
+	letter-spacing: -0.02em;
 }
 
 a {
@@ -75,14 +137,19 @@ button:disabled {
 }
 
 :focus-visible {
-	outline: 2px solid var(--green);
+	outline: 2px solid var(--warn-act);
 	outline-offset: 2px;
-	border-radius: 6px;
+	border-radius: var(--r-xs);
+}
+
+::selection {
+	background: rgba(216, 201, 155, 0.26);
+	color: #fff;
 }
 
 * {
 	scrollbar-width: thin;
-	scrollbar-color: #2a3542 transparent;
+	scrollbar-color: var(--ink-500) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -91,7 +158,7 @@ button:disabled {
 }
 
 *::-webkit-scrollbar-thumb {
-	background: #2a3542;
+	background: var(--ink-500);
 	border-radius: 999px;
 }
 
@@ -112,139 +179,168 @@ button:disabled {
 	color: var(--faint);
 }
 
+/* ---------------------------------------------------------------- surfaces */
+
 .panel {
-	background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 140px), var(--panel);
+	background: var(--panel);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+	box-shadow: var(--shadow-1);
 }
+
+.card {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+}
+
+/* ---------------------------------------------------------------- badges */
 
 .pill {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	padding: 2px 8px;
+	padding: 2px 7px;
 	border: 1px solid transparent;
-	border-radius: 999px;
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.01em;
+	border-radius: var(--r-xs);
+	font-size: 10.5px;
+	font-weight: 550;
+	letter-spacing: 0.005em;
 	white-space: nowrap;
 }
 
 .pill.green {
 	color: var(--green);
 	background: var(--green-dim);
-	border-color: rgba(61, 220, 151, 0.22);
+	border-color: var(--green-line);
 }
 
 .pill.amber {
 	color: var(--amber);
 	background: var(--amber-dim);
-	border-color: rgba(245, 181, 68, 0.22);
+	border-color: var(--amber-line);
 }
 
 .pill.red {
 	color: var(--red);
 	background: var(--red-dim);
-	border-color: rgba(255, 107, 107, 0.22);
+	border-color: var(--red-line);
 }
 
 .pill.blue {
 	color: var(--blue);
 	background: var(--blue-dim);
-	border-color: rgba(99, 169, 255, 0.22);
+	border-color: var(--blue-line);
 }
 
 .pill.violet {
 	color: var(--violet);
 	background: var(--violet-dim);
-	border-color: rgba(178, 141, 255, 0.22);
+	border-color: var(--violet-line);
 }
 
 .pill.muted {
 	color: var(--muted);
-	background: rgba(147, 161, 177, 0.08);
-	border-color: rgba(147, 161, 177, 0.16);
+	background: rgba(168, 166, 147, 0.09);
+	border-color: rgba(168, 166, 147, 0.18);
+}
+
+.pill.solid {
+	color: var(--act-text);
+	background: var(--act);
+	border-color: transparent;
 }
 
 .dot {
-	width: 7px;
-	height: 7px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: currentColor;
+	flex: 0 0 6px;
 }
+
+/* ---------------------------------------------------------------- headers */
 
 .section-head {
 	display: flex;
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 16px;
-	padding: 18px 20px 14px;
+	padding: 16px 18px 14px;
 	border-bottom: 1px solid var(--line-soft);
 }
 
 .section-head h2 {
 	margin: 0;
 	font-size: 13px;
-	font-weight: 650;
-	letter-spacing: 0.02em;
+	font-weight: 600;
+	letter-spacing: -0.01em;
 }
 
 .section-head p {
-	margin: 3px 0 0;
-	font-size: 12px;
+	margin: 2px 0 0;
+	font-size: 11.5px;
 	color: var(--muted);
+	line-height: 1.45;
 }
 
 .count {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 26px;
-	height: 24px;
-	padding: 0 8px;
+	min-width: 24px;
+	height: 22px;
+	padding: 0 7px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: #0b0f14;
+	border-radius: var(--r-xs);
+	background: rgba(20, 33, 41, 0.7);
 	color: var(--muted);
-	font-size: 11.5px;
+	font-size: 11px;
 }
+
+/* ---------------------------------------------------------------- empty */
 
 .empty {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 8px;
-	padding: 56px 24px;
+	gap: 7px;
+	padding: 48px 24px;
 	color: var(--muted);
 	text-align: center;
 }
 
 .empty strong {
 	color: var(--text);
-	font-size: 14px;
+	font-size: 13px;
 	font-weight: 600;
 }
 
 .empty p {
-	max-width: 36ch;
+	max-width: 34ch;
 	margin: 0;
-	font-size: 12.5px;
+	font-size: 12px;
 	line-height: 1.55;
 }
 
+/* ---------------------------------------------------------------- kbd */
+
 kbd {
 	display: inline-block;
-	padding: 1px 5px;
+	min-width: 17px;
+	padding: 1px 4px;
 	border: 1px solid var(--line);
+	border-bottom-color: var(--line-strong);
 	border-radius: 4px;
-	background: #0b0f14;
+	background: rgba(20, 33, 41, 0.8);
 	color: var(--muted);
 	font-family: var(--mono);
-	font-size: 10px;
+	font-size: 9.5px;
 	line-height: 1.5;
+	text-align: center;
 }
+
+/* ---------------------------------------------------------------- motion */
 
 @keyframes shimmer {
 	0% {
@@ -256,10 +352,10 @@ kbd {
 }
 
 .skeleton {
-	border-radius: 9px;
-	background: linear-gradient(90deg, #121820 25%, #19222c 37%, #121820 63%);
+	border-radius: var(--r-sm);
+	background: linear-gradient(90deg, var(--ink-800) 25%, var(--ink-600) 37%, var(--ink-800) 63%);
 	background-size: 400% 100%;
-	animation: shimmer 1.4s ease infinite;
+	animation: shimmer 1.5s ease infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

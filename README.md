@@ -15,6 +15,11 @@ equally usable for flights or grocery restocking.
 [**Try the ops console demo →**](https://00xcyd.github.io/txn-agent/) — seeded approvals,
 gate reasoning, runs, and audit trail. No backend needed.
 
+<img src="docs/ops-console.gif" alt="txn-agent ops console: approve a $182.24 parts order, then watch the decision and the order land in the append-only audit trail" width="900">
+
+*The approvals queue → the gate's reasons → one human decision → the audit trail.
+[8-second walkthrough](docs/ops-console.mp4) · [still screenshot](docs/ops-console.png)*
+
 ```python
 from decimal import Decimal as D
 from txn_agent import PolicyConfig, TransactionalAgent, Vertical
@@ -167,15 +172,13 @@ and see [`docs/distributor-pitch.md`](docs/distributor-pitch.md) for the one-pag
 
 ## Ops console
 
-![txn-agent ops console](docs/ops-console.png)
-
 The SvelteKit 5 + TypeScript console is served by the FastAPI app at `/ops`: approvals
 with the gate's reasons and countdown, run status, spend, and a filterable audit trail.
 [**Open the static demo →**](https://00xcyd.github.io/txn-agent/) (seeded data, no
 backend), or build the live one with `cd web && npm ci && npm run build:ops`.
 See [web/README.md](web/README.md) for live mode, keyboard shortcuts, and build flags.
-[15-second walkthrough](docs/ops-console.mp4) ·
-[GIF](docs/ops-console.gif).
+The clip above is `docs/ops-console.gif`; a [still screenshot](docs/ops-console.png)
+and the [8-second video](docs/ops-console.mp4) sit beside it.
 
 ## Docs
 

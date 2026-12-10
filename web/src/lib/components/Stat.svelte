@@ -22,26 +22,27 @@
 
 <style>
 	.stat {
-		padding: 16px 18px 15px;
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 90px), #0d1218;
 		min-width: 0;
+		padding: 14px 15px 13px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--panel);
+		box-shadow: var(--shadow-1);
 	}
 
 	.head {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 7px;
 		color: var(--muted);
 	}
 
 	.dot {
-		width: 6px;
-		height: 6px;
+		width: 5px;
+		height: 5px;
 		border-radius: 999px;
 		background: currentColor;
-		box-shadow: 0 0 10px currentColor;
+		flex: 0 0 5px;
 	}
 
 	.dot.green {
@@ -49,7 +50,7 @@
 	}
 
 	.dot.amber {
-		color: var(--amber);
+		color: var(--golden-apricot);
 	}
 
 	.dot.red {
@@ -62,29 +63,28 @@
 
 	.dot.muted {
 		color: var(--faint);
-		box-shadow: none;
 	}
 
 	.label {
-		font-size: 11.5px;
-		font-weight: 550;
-		letter-spacing: 0.02em;
+		font-size: 10.5px;
+		font-weight: 500;
+		letter-spacing: 0.01em;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
 	.value {
-		margin-top: 8px;
-		font-size: 26px;
+		margin-top: 7px;
+		font-size: 27px;
 		font-weight: 600;
-		letter-spacing: -0.03em;
-		line-height: 1.1;
+		letter-spacing: -0.035em;
+		line-height: 1.05;
 	}
 
 	.hint {
 		margin-top: 3px;
 		color: var(--faint);
-		font-size: 11px;
+		font-size: 10.5px;
 	}
 </style>

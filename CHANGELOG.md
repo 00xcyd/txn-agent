@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: SemVer.
 
+## [Unreleased]
+
+### Changed
+- **Ops console redesign** (`web/`): app-shell layout with a sidebar rail, page header
+  and meta chips; a warm charcoal/sand/apricot theme with contrast-checked status
+  colours; full-width approval rows with a two-column interior; a runs table that keeps
+  every column visible at desktop widths; and an icon-only rail below 560px.
+- **README**: the ops-console clip now sits directly under the title. The
+  `docs/ops-console.png` / `.gif` / `.mp4` assets are regenerated from the new console.
+
+### Fixed
+- The console's rail now starts on Overview and tracks the section being read, instead
+  of opening with a section it had merely measured during load.
+
 ## [0.4.5] - 2026-10-29
 
 ### Added
