@@ -13,7 +13,15 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
-from ..models import Intent, Offer, Receipt, ReturnPolicy, Vertical, normalize_frequency
+from ..models import (
+    UNKNOWN_FREQUENCY,
+    Intent,
+    Offer,
+    Receipt,
+    ReturnPolicy,
+    Vertical,
+    normalize_frequency,
+)
 from .base import CheckoutError
 
 _DEFAULT_TIMEOUT = 10.0
@@ -58,7 +66,7 @@ def _offer_from_json(data: dict[str, Any], vertical: Vertical, merchant: str) ->
         shipping=Decimal(str(data.get("shipping", "0"))),
         currency=str(data.get("currency", "USD")),
         lead_time_days=int(data.get("lead_time_days", 0)),
-        frequency=normalize_frequency(data.get("frequency")),
+        frequency=normalize_frequency(data.get("frequency"), default=UNKNOWN_FREQUENCY),
     )
 
 

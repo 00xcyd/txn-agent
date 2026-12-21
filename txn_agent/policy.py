@@ -11,7 +11,15 @@ from decimal import Decimal as D
 from enum import Enum
 from typing import Protocol
 
-from .models import Cart, CartItem, Intent, Offer, Vertical, normalize_frequency
+from .models import (
+    UNKNOWN_FREQUENCY,
+    Cart,
+    CartItem,
+    Intent,
+    Offer,
+    Vertical,
+    normalize_frequency,
+)
 
 
 class Decision(str, Enum):
@@ -120,7 +128,10 @@ def evaluate_cart(cart: Cart, intent: Intent | None, cfg: PolicyConfig,
 
     for i in cart.items:
         o = i.offer
-        if o.is_recurring:
+        if o.frequency == UNKNOWN_FREQUENCY:
+            confirm.append(
+                f"{o.offer_id} ({o.title}): billing frequency missing; confirm purchase terms")
+        elif o.is_recurring:
             confirm.append(
                 f"{o.offer_id} ({o.title}): recurring billing ({o.frequency}) requires confirmation")
         rp = o.return_policy
