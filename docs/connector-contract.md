@@ -39,6 +39,7 @@ Response `200`:
       "quantity": 2,
       "shipping": "4.99",
       "lead_time_days": 2,
+      "frequency": "once",
       "expires_at": "2026-10-03T15:30:00Z",
       "return_policy": {
         "returnable": true,
@@ -53,11 +54,17 @@ Response `200`:
 
 Money and percentages are decimal **strings** — never floats.
 
+`frequency` is optional and defaults to `"once"` (one-time purchase). Recurring cycles
+such as `"monthly"`, `"weekly"` or `"annual"` must be returned on every search and
+revalidation response: recurring offers require human confirmation, and a change from
+`"once"` to a recurring cycle (or vice versa) between the quoted offer and revalidation
+forces confirmation even when the price is unchanged.
+
 ## 2. Revalidate — `GET /offers/{offer_id}?quantity=N`
 
-Returns the same offer shape with the *live* price/stock/policy. Called immediately
-before checkout; the gate re-evaluates on this data. `404` is treated as
-`in_stock: false`.
+Returns the same offer shape with the *live* price/stock/policy/billing `frequency`.
+Called immediately before checkout; the gate re-evaluates on this data. `404` is
+treated as `in_stock: false`.
 
 ## 3. Checkout — `POST /orders`
 
@@ -83,8 +90,13 @@ Response `201` (or `200` on idempotent replay):
   "order_id": "ord_5501",
   "status": "confirmed",
   "total": "54.97",
+  "frequency": "once",
   "items": [["off_8fa2", 2]]
 }
 ```
+
+`frequency` in the checkout response is optional; when omitted, txn-agent records the
+live offer's frequency on the receipt (a multi-line cart with mixed frequencies is
+recorded as `"mixed"` in the mock connector).
 
 Errors: `402`/`422` with `{"error": "..."}` surface as `CheckoutError`.

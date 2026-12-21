@@ -15,7 +15,7 @@ TOOL_SCHEMAS = [
     {
         "name": "search_offers",
         "description": "Search merchants for parts, flights, or groceries. Returns ranked offers "
-                       "with price, stock and return policy. Does not buy anything.",
+                       "with price, stock, billing frequency and return policy. Does not buy anything.",
         "input_schema": {
             "type": "object",
             "properties": {
