@@ -15,6 +15,17 @@ class Vertical(str, Enum):
     GROCERY = "grocery"
 
 
+ONE_TIME_FREQUENCY = "once"
+
+
+def normalize_frequency(value: object) -> str:
+    """Normalise a billing-frequency label. Missing or blank means one-time."""
+    if value is None:
+        return ONE_TIME_FREQUENCY
+    text = str(value).strip().lower()
+    return text or ONE_TIME_FREQUENCY
+
+
 @dataclass(frozen=True)
 class Intent:
     """What the user wants. max_total is a HARD ceiling set by the user/host app."""
@@ -48,6 +59,15 @@ class Offer:
     currency: str = "USD"
     expires_at: datetime | None = None
     lead_time_days: int = 0  # days until delivery; B2B buyers usually cap this
+    # Billing frequency: "once" (default) or a recurring cycle such as "monthly".
+    frequency: str = ONE_TIME_FREQUENCY
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "frequency", normalize_frequency(self.frequency))
+
+    @property
+    def is_recurring(self) -> bool:
+        return self.frequency != ONE_TIME_FREQUENCY
 
     @property
     def total(self) -> Decimal:
@@ -104,6 +124,10 @@ class Receipt:
     idempotency_key: str
     status: str = "confirmed"
     items: tuple[tuple[str, int], ...] = ()  # (offer_id, quantity) per line
+    frequency: str = ONE_TIME_FREQUENCY  # billing cycle of the order (default once)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "frequency", normalize_frequency(self.frequency))
 
 
 def to_dict(obj: Any) -> dict[str, Any]:
@@ -132,6 +156,7 @@ def offer_from_dict(d: dict[str, Any]) -> Offer:
         currency=str(d.get("currency", "USD")),
         expires_at=datetime.fromisoformat(str(d["expires_at"])) if d.get("expires_at") else None,
         lead_time_days=int(d.get("lead_time_days", 0)),
+        frequency=normalize_frequency(d.get("frequency")),
     )
 
 

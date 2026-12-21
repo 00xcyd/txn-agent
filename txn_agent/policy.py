@@ -11,7 +11,7 @@ from decimal import Decimal as D
 from enum import Enum
 from typing import Protocol
 
-from .models import Cart, CartItem, Intent, Offer, Vertical
+from .models import Cart, CartItem, Intent, Offer, Vertical, normalize_frequency
 
 
 class Decision(str, Enum):
@@ -58,14 +58,18 @@ class _NeedsConfirm(Protocol):
     def merchant(self) -> str: ...
 
 
-def evaluate(offer: Offer, intent: Intent, cfg: PolicyConfig, quoted_total: D) -> GateResult:
+def evaluate(offer: Offer, intent: Intent, cfg: PolicyConfig, quoted_total: D,
+             quoted_frequency: str | None = None) -> GateResult:
     """Back-compat single-offer gate: evaluates the offer as a one-line cart."""
     return evaluate_cart(Cart(items=(CartItem(offer=offer),)), intent, cfg,
-                         quoted_total=quoted_total)
+                         quoted_total=quoted_total,
+                         quoted_frequencies=({offer.offer_id: quoted_frequency}
+                                             if quoted_frequency is not None else None))
 
 
 def evaluate_cart(cart: Cart, intent: Intent | None, cfg: PolicyConfig,
-                  quoted_total: D | None = None) -> GateResult:
+                  quoted_total: D | None = None,
+                  quoted_frequencies: dict[str, str] | None = None) -> GateResult:
     """Gate a whole cart. Fail closed: unknowns become CONFIRM (or REJECT for hard blocks)."""
     reject: list[str] = []
     confirm: list[str] = []
@@ -103,8 +107,22 @@ def evaluate_cart(cart: Cart, intent: Intent | None, cfg: PolicyConfig,
         if drift > cfg.max_price_drift_pct:
             confirm.append(f"price moved {drift:.1f}% since quote ({quoted} -> {cart.total})")
 
+    if quoted_frequencies:
+        for i in cart.items:
+            o = i.offer
+            quoted_frequency = quoted_frequencies.get(o.offer_id)
+            if quoted_frequency is not None:
+                before = normalize_frequency(quoted_frequency)
+                if before != o.frequency:
+                    confirm.append(
+                        f"{o.offer_id} ({o.title}): billing frequency changed since quote "
+                        f"({before} -> {o.frequency})")
+
     for i in cart.items:
         o = i.offer
+        if o.is_recurring:
+            confirm.append(
+                f"{o.offer_id} ({o.title}): recurring billing ({o.frequency}) requires confirmation")
         rp = o.return_policy
         need = cfg.min_return_days.get(vertical, 0)
         if need and (not rp.returnable or rp.window_days < need):

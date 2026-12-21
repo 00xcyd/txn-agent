@@ -7,7 +7,7 @@ Thanks for helping make purchasing agents safe to deploy.
 1. **The gate is sacred.** `policy.py` must stay deterministic, dependency-free, and
    fail closed. Any change that lets a purchase happen without an explicit policy
    decision will be rejected.
-2. **Invariants are contracts.** The six invariants in the README must hold and stay
+2. **Invariants are contracts.** The seven invariants in the README must hold and stay
    under test. New features must add tests that exercise them.
 3. **Stdlib-only core.** `txn_agent/` must not gain runtime dependencies. Dev tooling
    (pytest, ruff, mypy) lives in optional extras.

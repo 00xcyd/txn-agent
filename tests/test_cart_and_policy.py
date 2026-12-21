@@ -143,7 +143,7 @@ def test_payload_shape_is_human_readable():
     payload = approval_payload(cart, GateResult(Decision.CONFIRM, ("cap exceeded",)))
     assert payload["merchant"] == "PartsDirect"
     assert payload["lines"] == [{"offer_id": "parts-6", "title": "Drain pump assembly",
-                                 "qty": 2, "unit_price": "58.75"}]
+                                 "qty": 2, "unit_price": "58.75", "frequency": "once"}]
     assert payload["reasons"] == ["cap exceeded"]
 
 

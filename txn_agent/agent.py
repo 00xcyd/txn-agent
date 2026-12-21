@@ -35,13 +35,13 @@ class Outcome:
 
 
 def idempotency_key(intent: Intent, offer: Offer) -> str:
-    raw = f"{intent.intent_id}|{offer.offer_id}|{offer.total}"
+    raw = f"{intent.intent_id}|{offer.offer_id}|{offer.total}|{offer.frequency}"
     return hashlib.sha256(raw.encode()).hexdigest()[:32]
 
 
 def cart_idempotency_key(cart: Cart) -> str:
-    """Same cart contents -> same key -> safe checkout retries."""
-    lines = "|".join(f"{i.offer.offer_id}x{i.quantity}"
+    """Same cart contents (lines, quantities, billing frequency, total) -> same key."""
+    lines = "|".join(f"{i.offer.offer_id}x{i.quantity}:{i.offer.frequency}"
                      for i in sorted(cart.items, key=lambda i: i.offer.offer_id))
     raw = f"{cart.cart_id}|{cart.merchant}|{lines}|{cart.total}"
     return hashlib.sha256(raw.encode()).hexdigest()[:32]
@@ -102,8 +102,10 @@ class TransactionalAgent:
         live_items = tuple(CartItem(offer=conn.revalidate(i.offer), quantity=i.quantity)
                            for i in cart.items)  # never buy on stale quotes
         live = replace(cart, items=live_items)
+        quoted_frequencies = {i.offer.offer_id: i.offer.frequency for i in cart.items}
         gate = evaluate_cart(live, None, self.policy,
-                             quoted_total=quoted_total if quoted_total is not None else live.total)
+                             quoted_total=quoted_total if quoted_total is not None else live.total,
+                             quoted_frequencies=quoted_frequencies)
         self.audit.record(live.cart_id, "gate", cart=to_dict(live),
                           decision=gate.decision, reasons=list(gate.reasons))
 
@@ -152,7 +154,7 @@ class TransactionalAgent:
     def purchase(self, intent: Intent, quote: Offer) -> Outcome:
         conn = self.connectors[intent.vertical]
         live = conn.revalidate(quote)  # never buy on a stale quote
-        gate = evaluate(live, intent, self.policy, quote.total)
+        gate = evaluate(live, intent, self.policy, quote.total, quoted_frequency=quote.frequency)
         self.audit.record(intent.intent_id, "gate", offer=to_dict(live),
                           decision=gate.decision, reasons=gate.reasons)
 

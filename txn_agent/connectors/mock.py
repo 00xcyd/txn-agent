@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal as D
 
-from ..models import Intent, Offer, Receipt, ReturnPolicy, Vertical
+from ..models import Intent, Offer, Receipt, ReturnPolicy, Vertical, normalize_frequency
 from .base import CheckoutError
 
 _STOP = {"a", "an", "the", "for", "to", "of", "on", "in", "my", "me", "i", "need",
@@ -23,6 +23,7 @@ class MockConnector:
         self._catalog = {o.offer_id: o for o in catalog}
         self.price_overrides: dict[str, D] = {}  # simulate live price changes in tests
         self.stock_overrides: dict[str, bool] = {}  # simulate live stock changes in tests
+        self.frequency_overrides: dict[str, str] = {}  # simulate billing-cycle changes in tests
         self.orders: dict[str, Receipt] = {}
 
     def search(self, intent: Intent) -> list[Offer]:
@@ -39,6 +40,8 @@ class MockConnector:
             live = replace(live, unit_price=self.price_overrides[offer.offer_id])
         if offer.offer_id in self.stock_overrides:
             live = replace(live, in_stock=self.stock_overrides[offer.offer_id])
+        if offer.offer_id in self.frequency_overrides:
+            live = replace(live, frequency=self.frequency_overrides[offer.offer_id])
         return live
 
     def checkout(self, offer: Offer, payment_token: str, idempotency_key: str,
@@ -59,9 +62,21 @@ class MockConnector:
                 raise CheckoutError("out of stock at checkout")
             total = offer.total
             items = ((offer.offer_id, offer.quantity),)
+        receipt_frequency = normalize_frequency(offer.frequency)
+        if lines:
+            live_frequencies = {
+                normalize_frequency(self.frequency_overrides.get(
+                    oid, self._catalog[oid].frequency if oid in self._catalog else offer.frequency))
+                for oid, _qty in lines
+            }
+            if len(live_frequencies) == 1:
+                receipt_frequency = next(iter(live_frequencies))
+            elif len(live_frequencies) > 1:
+                receipt_frequency = "mixed"
         receipt = Receipt(order_id=f"{self.vertical.value}-{len(self.orders) + 1:04d}",
                           offer_id=offer.offer_id, merchant=offer.merchant,
-                          total=total, idempotency_key=idempotency_key, items=items)
+                          total=total, idempotency_key=idempotency_key, items=items,
+                          frequency=receipt_frequency)
         self.orders[idempotency_key] = receipt
         return receipt
 

@@ -59,11 +59,18 @@ and a policy you own:
 4. Checkout is idempotent on a deterministic key (same cart → same key → safe retries).
 5. Only payment tokens cross the agent boundary.
 6. Every search, gate decision, approval, and order is recorded in an append-only audit log.
+7. Recurring billing never auto-buys: any `frequency` other than `once`, or a billing-frequency
+   change between quote and revalidation (even at the same price), forces `CONFIRM`.
 
 ## Features
 
 - **Carts as purchase orders** — multi-line, single-merchant, gated as a unit with one
   idempotency key (the B2B path; single offers are just one-line carts).
+- **Billing frequency awareness** — every offer carries a `frequency` (default `once`;
+  recurring values such as `monthly` or `annual` are preserved through dict/HTTP
+  revalidation). Recurring offers always route to `CONFIRM`, a quote-to-live frequency
+  switch at the same price also forces `CONFIRM`, receipts record the billed frequency,
+  and idempotency keys include it so a one-time and a recurring cart never collide.
 - **B2B policy knobs** — `approved_merchants` (routes unknown merchants to review),
   `max_lead_time_days`, per-vertical `auto_buy_cap`, `min_return_days`, restocking-fee
   awareness, and a price-drift check against the quoted total.

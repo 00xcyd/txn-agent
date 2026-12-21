@@ -5,6 +5,14 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+- **Billing frequency awareness**: `Offer.frequency` (default `"once"`, e.g. `"monthly"`)
+  and `Receipt.frequency`, preserved through `offer_from_dict`/`to_dict` and the HTTP
+  connector contract. Recurring offers always route to `CONFIRM`; a frequency change
+  between quote and revalidation forces `CONFIRM` even at the same price; `MockConnector`
+  gains `frequency_overrides`; approval payload lines and idempotency keys include the
+  billing frequency. New invariant 7 and tests in `tests/test_billing_frequency.py`.
+
 ### Changed
 - **Ops console redesign** (`web/`): app-shell layout with a sidebar rail, page header
   and meta chips; a warm charcoal/sand/apricot theme with contrast-checked status
