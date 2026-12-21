@@ -47,6 +47,7 @@ def _wire(oid: str, item: dict[str, Any], quantity: int) -> dict[str, Any]:
     return {"offer_id": oid, "title": item["title"], "unit_price": item["unit_price"],
             "in_stock": item["in_stock"] and STOCK[oid] >= quantity, "quantity": quantity,
             "shipping": item["shipping"], "lead_time_days": item["lead_time_days"],
+            "frequency": item.get("frequency", "once"),
             "return_policy": item["return_policy"]}
 
 

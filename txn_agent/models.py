@@ -16,14 +16,15 @@ class Vertical(str, Enum):
 
 
 ONE_TIME_FREQUENCY = "once"
+UNKNOWN_FREQUENCY = "unknown"
 
 
-def normalize_frequency(value: object) -> str:
-    """Normalise a billing-frequency label. Missing or blank means one-time."""
+def normalize_frequency(value: object, default: str = ONE_TIME_FREQUENCY) -> str:
+    """Normalise a billing-frequency label; missing or blank uses `default`."""
     if value is None:
-        return ONE_TIME_FREQUENCY
+        return default
     text = str(value).strip().lower()
-    return text or ONE_TIME_FREQUENCY
+    return text or default
 
 
 @dataclass(frozen=True)

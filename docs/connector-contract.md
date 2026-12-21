@@ -54,11 +54,13 @@ Response `200`:
 
 Money and percentages are decimal **strings** — never floats.
 
-`frequency` is optional and defaults to `"once"` (one-time purchase). Recurring cycles
-such as `"monthly"`, `"weekly"` or `"annual"` must be returned on every search and
-revalidation response: recurring offers require human confirmation, and a change from
-`"once"` to a recurring cycle (or vice versa) between the quoted offer and revalidation
-forces confirmation even when the price is unchanged.
+`frequency` declares the billing cycle: `"once"` for a one-time purchase, or a recurring
+cycle such as `"monthly"`, `"weekly"` or `"annual"`. Return it on every search and
+revalidation response. If the field is omitted or blank in a merchant response it is
+treated as `"unknown"` (not assumed one-time) and forces confirmation. Recurring offers
+always require human confirmation, and any change between the quoted offer and
+revalidation (including `"once"` <-> `"monthly"` or `"unknown"` <-> `"once"`) forces
+confirmation even when the price is unchanged.
 
 ## 2. Revalidate — `GET /offers/{offer_id}?quantity=N`
 
