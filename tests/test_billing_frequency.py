@@ -40,6 +40,10 @@ def test_frequency_survives_dict_and_http_serialization():
          "in_stock": True, "frequency": "monthly"},
         Vertical.PARTS, "MockMerchant")
     assert from_http.frequency == "monthly" and from_http.is_recurring
+    missing_http = _offer_from_json(
+        {"offer_id": "widget-18", "title": "Widget", "unit_price": "18", "in_stock": True},
+        Vertical.PARTS, "MockMerchant")
+    assert missing_http.frequency == "unknown" and missing_http.is_recurring
 
 
 def test_recurring_offer_requires_confirmation_even_under_cap():
@@ -134,4 +138,18 @@ def test_recurring_offer_without_approver_declines_single_purchase():
     intent = Intent(Vertical.PARTS, "widget", D("50"))
     out = agent.purchase(intent, _offer("monthly"))
     assert out.status is Status.DECLINED
+    assert len(conn.orders) == 0
+
+
+def test_missing_billing_information_requires_confirmation():
+    quote_json = {"offer_id": "widget-18", "title": "Widget", "unit_price": "18",
+                  "in_stock": True}
+    live = _offer_from_json(quote_json, Vertical.PARTS, "MockMerchant")
+    conn = MockConnector(Vertical.PARTS, [live])
+    agent = TransactionalAgent({Vertical.PARTS: conn}, DemoVault(),
+                               confirm=lambda offer, gate: False)
+    cart = Cart(items=(CartItem(offer=live),), max_total=D("50"))
+    out = agent.checkout_cart(cart, quoted_total=D("18"))
+    assert out.status is Status.DECLINED
+    assert any("billing frequency missing; confirm purchase terms" in r for r in out.reasons)
     assert len(conn.orders) == 0
