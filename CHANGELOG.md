@@ -3,15 +3,21 @@
 All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: SemVer.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-22
 
 ### Added
 - **Billing frequency awareness**: `Offer.frequency` (default `"once"`, e.g. `"monthly"`)
   and `Receipt.frequency`, preserved through `offer_from_dict`/`to_dict` and the HTTP
   connector contract. Recurring offers always route to `CONFIRM`; a frequency change
-  between quote and revalidation forces `CONFIRM` even at the same price; `MockConnector`
-  gains `frequency_overrides`; approval payload lines and idempotency keys include the
-  billing frequency. New invariant 7 and tests in `tests/test_billing_frequency.py`.
+  between quote and revalidation forces `CONFIRM` even at the same price; a merchant
+  response that omits `frequency` parses as `"unknown"` (requires confirmation) rather
+  than being assumed one-time. `MockConnector` gains `frequency_overrides`; approval
+  payload lines and idempotency keys include the billing frequency. New invariant 7
+  and tests in `tests/test_billing_frequency.py`.
+- **Monthly-switch probe** (`examples/monthly_switch_probe.py`): local-only fictional
+  $18 one-time vs $18-monthly probe that counts mock order calls separately from
+  receipts and distinguishes unchanged one-time, same-price switch to monthly, and
+  missing billing information.
 
 ### Changed
 - **Ops console redesign** (`web/`): app-shell layout with a sidebar rail, page header

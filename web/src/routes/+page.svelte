@@ -654,7 +654,7 @@
 
 		<footer class="foot">
 			<div class="foot-left">
-				<span class="mono">txn-agent v0.4.5</span>
+				<span class="mono">txn-agent v0.5.0</span>
 				<span class="sep">·</span>
 				<span>MIT</span>
 				<span class="sep">·</span>
